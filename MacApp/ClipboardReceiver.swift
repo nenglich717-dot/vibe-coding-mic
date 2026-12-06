@@ -27,12 +27,25 @@ final class ClipboardReceiver {
 
     private static let doubaoRemoteType = "com.bytedance.doubaoime.cross-device-clipboard.remote"
     private static let transientType = "org.nspasteboard.TransientType"
+    private static let envelopePrefix = "MRIN/1\n"
+    private static let maxEnvelopeBytes = 64 * 1024 + 320
+    private static let lifetime: TimeInterval = 60
     private static let ignoredTypes: Set<String> = [
         "org.vibecodingmic.receiver.owner", "org.nspasteboard.ConcealedType",
         "de.petermaurer.TransientPasteboardType",
         "com.agilebits.onepassword", "com.agilebits.onepassword-item",
         "public.file-url", "NSFilenamesPboardType"
     ]
+
+    private static func skips(_ types: [NSPasteboard.PasteboardType]) -> Bool {
+        types.contains { ignoredTypes.contains($0.rawValue) }
+            || (!types.isEmpty && types.allSatisfy { $0 == .png || $0 == .tiff || $0 == .pdf })
+    }
+
+    private static func allowsText(_ types: [NSPasteboard.PasteboardType]) -> Bool {
+        types.contains(.string) && !skips(types)
+            && (!types.contains { $0.rawValue == transientType } || types.contains { $0.rawValue == doubaoRemoteType })
+    }
 
     init(pairKey: String, pasteboard: NSPasteboard = .general, onStatus: @escaping (String) -> Void) {
         self.pairKey = pairKey.lowercased()
@@ -54,6 +67,7 @@ final class ClipboardReceiver {
         var readDeadline: TimeInterval = 0
         var nextRead: TimeInterval = 0
         var retryDelay: TimeInterval = 0.15
+        var waitForRemoteMarker = false
         generation = id
         timer = events
         events.schedule(deadline: .now(), repeating: .milliseconds(150), leeway: .milliseconds(25))
@@ -65,9 +79,10 @@ final class ClipboardReceiver {
                 if version != lastVersion {
                     lastVersion = version
                     // A remote pasteboard provider can advertise a type before returning its data.
-                    readDeadline = now + 50
+                    readDeadline = now + Self.lifetime
                     nextRead = now
                     retryDelay = 0.15
+                    waitForRemoteMarker = false
                 }
                 guard now >= nextRead, now < readDeadline else { return }
                 nextRead = now + retryDelay
@@ -78,17 +93,35 @@ final class ClipboardReceiver {
                 // Doubao marks all its remote copies as transient, including regular
                 // text. Only a correctly paired envelope may be consumed from them.
                 let isDoubaoRemote = types.contains { $0.rawValue == Self.doubaoRemoteType }
-                if types.contains(where: { Self.ignoredTypes.contains($0.rawValue) })
-                    || (!isDoubaoRemote && types.contains { $0.rawValue == Self.transientType })
-                    || (!types.isEmpty && types.allSatisfy { $0 == .png || $0 == .tiff || $0 == .pdf }) {
+                if Self.skips(types) {
                     readDeadline = 0
                     return
                 }
-                guard types.contains(.string), let wire = self.board.string(forType: .string),
+                // A transient marker can arrive first. Wait on metadata only until
+                // the provider identifies a remote copy; never read other transient text.
+                if !isDoubaoRemote {
+                    if types.contains(where: { $0.rawValue == Self.transientType }) { waitForRemoteMarker = true }
+                    if waitForRemoteMarker { return }
+                }
+                guard types.contains(.string) else {
+                    if !types.isEmpty && !isDoubaoRemote { readDeadline = 0 }
+                    return
+                }
+                guard let wire = self.board.string(forType: .string),
                       self.board.changeCount == version else { return }
-                if isDoubaoRemote && wire.isEmpty { return }
-                readDeadline = 0
-                self.receive(wire, version: version, session: id)
+                if Self.envelopePrefix.hasPrefix(wire) {
+                    // Empty or short ordinary copies get no further content reads
+                    // unless a remote marker appears for this same version.
+                    waitForRemoteMarker = !isDoubaoRemote && !wire.hasPrefix("MRIN")
+                    return
+                }
+                guard wire.hasPrefix(Self.envelopePrefix), wire.utf8.count <= Self.maxEnvelopeBytes else {
+                    readDeadline = 0
+                    return
+                }
+                // A recognizable envelope may still be missing header or body bytes.
+                // Retry within this version's deadline without retaining the fragment.
+                if self.receive(wire, version: version, session: id) { readDeadline = 0 }
             }
         }
         events.resume()
@@ -143,7 +176,6 @@ final class ClipboardReceiver {
     }
 
     private func authenticated(_ wire: String) -> Message? {
-        guard wire.hasPrefix("MRIN/1\n"), wire.utf8.count <= 64 * 1024 + 320 else { return nil }
         let fields = wire.split(separator: "\n", maxSplits: 4, omittingEmptySubsequences: false)
         guard fields.count == 5 else { return nil }
         let stamp = String(fields[1]), nonce = String(fields[2])
@@ -160,36 +192,41 @@ final class ClipboardReceiver {
         var difference: UInt8 = 0
         for (left, right) in zip(expected.utf8, supplied.lowercased().utf8) { difference |= left ^ right }
         guard difference == 0 else { return nil }
-        return Message(created: date, id: nonce, text: text)
+        return Message(created: date, id: expected, text: text)
     }
 
-    private func receive(_ wire: String, version: Int, session: UUID) {
+    // A false result leaves an incomplete candidate eligible for the next bounded read.
+    private func receive(_ wire: String, version: Int, session: UUID) -> Bool {
         let receivedAt = Date()
         let processingStart = ProcessInfo.processInfo.systemUptime
-        guard let message = authenticated(wire), board.changeCount == version else { return }
+        // A provider can add a protected type without incrementing changeCount while
+        // its string is being read. Recheck the metadata before acting on that string.
+        guard Self.allowsText(board.types ?? []), let message = authenticated(wire),
+              board.changeCount == version else { return false }
         lock.lock()
-        guard generation == session else { lock.unlock(); return }
+        guard generation == session else { lock.unlock(); return true }
         Self.deliveries.enter()
         lock.unlock()
         defer { Self.deliveries.leave() }
         // After pasteText replaces the wire with its own transient item its cleanup takes
         // over. This branch handles an expired, duplicate or otherwise undeliverable wire.
         func sourceIsCurrent() -> Bool {
-            guard board.changeCount == version, let current = board.string(forType: .string) else { return false }
-            return current.utf8.elementsEqual(wire.utf8) && board.changeCount == version
+            guard board.changeCount == version, Self.allowsText(board.types ?? []),
+                  let current = board.string(forType: .string) else { return false }
+            return current.utf8.elementsEqual(wire.utf8) && Self.allowsText(board.types ?? []) && board.changeCount == version
         }
         defer {
             if sourceIsCurrent() { board.prepareForNewContents(with: .currentHostOnly) }
         }
         let now = Date()
         let age = now.timeIntervalSince(message.created)
-        guard age >= -5 && age <= 60 else {
+        guard age >= -5 && age <= Self.lifetime else {
             report("收到的输入已过期或两端时间不一致，本次未粘贴。", session: session)
-            return
+            return true
         }
         let id = message.id
-        if let deadline = Self.seen[id], deadline >= now { return }
-        let deadline = message.created.addingTimeInterval(60)
+        if let deadline = Self.seen[id], deadline >= now { return true }
+        let deadline = message.created.addingTimeInterval(Self.lifetime)
         Self.seen[id] = deadline
         Self.queue.asyncAfter(deadline: .now() + 66) {
             if Self.seen[id] == deadline { Self.seen[id] = nil }
@@ -198,7 +235,7 @@ final class ClipboardReceiver {
         do {
             let pressReturn = Self.pressReturnAfterPaste
             let result = try pasteText(message.text, pressReturnAfterPaste: pressReturn, sourceIsCurrent: sourceIsCurrent) {
-                self.isActive(session) && Date().timeIntervalSince(message.created) <= 60
+                self.isActive(session) && Date().timeIntervalSince(message.created) <= Self.lifetime
             }
             status = result["message"] as? String ?? "Mac 已发出粘贴。"
         } catch {
@@ -216,5 +253,6 @@ final class ClipboardReceiver {
         }
         let milliseconds = Int(((ProcessInfo.processInfo.systemUptime - processingStart) * 1000).rounded())
         report("\(status)\n\(transfer) · Mac 处理 \(milliseconds) ms", session: session)
+        return true
     }
 }

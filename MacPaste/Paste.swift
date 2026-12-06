@@ -215,8 +215,8 @@ func pasteText(_ text: String, pressReturnAfterPaste: Bool = false, sourceIsCurr
     down.postToPid(pid)
     up.postToPid(pid)
     let name = running.localizedName ?? "前台应用"
-    // Give the foreground app time to consume the pasteboard before accepting another request.
-    let deadline = ProcessInfo.processInfo.systemUptime + 1.0
+    // Some editors read the pasteboard asynchronously after receiving the key event.
+    let deadline = ProcessInfo.processInfo.systemUptime + 2.0
     repeat {
         Thread.sleep(forTimeInterval: 0.08)
         if let field = original.field, let before, (try? checkTarget()) != nil,
@@ -237,7 +237,7 @@ func pasteText(_ text: String, pressReturnAfterPaste: Bool = false, sourceIsCurr
             returnUp.postToPid(pid)
             return ["ok": true, "message": "已粘贴到 Mac 的“\(name)”并按下回车。", "verified": true]
         }
-    } while ProcessInfo.processInfo.systemUptime < deadline
+    } while ProcessInfo.processInfo.systemUptime < deadline && stillOwnsClipboard() && shouldContinue()
     let message = pressReturnAfterPaste
         ? "已向“\(name)”发出粘贴，请确认文字后手动按回车。"
         : "已向“\(name)”发出粘贴，未能确认写入。"
