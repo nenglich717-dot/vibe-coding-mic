@@ -1,0 +1,14 @@
+.DS_Store
+/.codex/
+__pycache__/
+*.pyc
+*.app/
+/成品/
+/恢复备份/
+*.shortcut
+*.p12
+*.pfx
+*.pem
+*.key
+*.mobileprovision
+.env*
