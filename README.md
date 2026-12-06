@@ -63,10 +63,12 @@
 
 ## 文字与权限
 
-豆包输入法负责把语音转成文字。快捷指令对文字附加时间、随机编号和配对校验值，然后写入 iPhone 的系统剪贴板。超级互传把复制内容传到 Mac。接收器只在开启期间检查新条目，核对来源、是否过期或重复，再向当前文本框粘贴。接收器和快捷指令均无需模型、API Key 或订阅。语音识别由输入法自己的设置决定。厂商说明在线模式会进行云端处理，下载并启用离线语音资源后可在本地识别。[豆包输入法隐私政策](https://lf3-cdn-tos.draftstatic.com/obj/ies-hotsoon-draft/wave_ime/ime_privacy_policy.html)
+豆包输入法负责把语音转成文字。快捷指令对文字附加时间、随机编号和配对校验值，然后写入 iPhone 的系统剪贴板。超级互传把复制内容传到 Mac。接收器开启时会在 Mac 本机读取新出现的普通文本剪贴板条目，判断是否来自已配对的快捷指令。普通复制会被跳过；通过校验、未过期且未重复的文字才会粘贴。接收器和快捷指令均无需调用模型、配置 API Key 或订阅本项目。语音识别由输入法自己的设置决定。厂商说明在线模式会进行云端处理，下载并启用离线语音资源后可在本地识别。[豆包输入法隐私政策](https://lf3-cdn-tos.draftstatic.com/obj/ies-hotsoon-draft/wave_ime/ime_privacy_policy.html)
 
 配对校验用于验证来源，剪贴板中的原文仍可读。手动粘贴时有可能看到正文前面的四行标记。手机给本次复制设置 60 秒有效期，Mac 粘贴后会清理自己创建的临时条目。项目只保留配对和使用设置，正文不会作为 iCloud 云盘文件、接收历史或正文日志保存。iCloud 可同步已配对的快捷指令配置。输入法、剪贴板历史工具和目标应用各自管理它们已取得的副本，60 秒到期不会删除这些副本。
 
 ## 开发者
 
-由 [@nenglich717-dot](https://github.com/nenglich717-dot) 开发和维护。欢迎用 Issues 报告问题或提出改进。项目按 [MIT 许可证](LICENSE) 开源。
+由 [@nenglich717-dot](https://github.com/nenglich717-dot) 开发和维护。欢迎用 Issues 报告问题或提出改进。项目源码按 [MIT 许可证](LICENSE) 开源，第三方应用、名称与服务仍由其各自的权利人和条款管理。
+
+Vibe Coding Mic 是独立项目，文中的豆包输入法和 Apple 产品名称用于说明使用环境。豆包输入法请从官方渠道安装，超级互传按豆包输入法的条款使用。[豆包输入法用户协议](https://lf3-cdn-tos.draftstatic.com/obj/ies-hotsoon-draft/wave_ime/ime_privacy_user_agreement.html)

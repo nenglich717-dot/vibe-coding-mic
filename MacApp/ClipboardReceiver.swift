@@ -58,7 +58,6 @@ final class ClipboardReceiver {
         events.setEventHandler { [weak self] in
             guard let self, self.isActive(id) else { return }
             autoreleasepool {
-                let types = self.board.types ?? []
                 let version = self.board.changeCount
                 let now = ProcessInfo.processInfo.systemUptime
                 if version != lastVersion {
@@ -67,6 +66,9 @@ final class ClipboardReceiver {
                     readDeadline = now + 4
                 }
                 guard now < readDeadline else { return }
+                let types = self.board.types ?? []
+                // Only discard a version based on types read from that same version.
+                guard self.board.changeCount == version else { return }
                 // Doubao marks all its remote copies as transient, including regular
                 // text. Only a correctly paired envelope may be consumed from them.
                 let isDoubaoRemote = types.contains { $0.rawValue == Self.doubaoRemoteType }
