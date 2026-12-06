@@ -52,9 +52,11 @@ final class ClipboardReceiver {
         let events = DispatchSource.makeTimerSource(queue: Self.queue)
         var lastVersion = board.changeCount
         var readDeadline: TimeInterval = 0
+        var nextRead: TimeInterval = 0
+        var retryDelay: TimeInterval = 0.15
         generation = id
         timer = events
-        events.schedule(deadline: .now(), repeating: .milliseconds(300), leeway: .milliseconds(60))
+        events.schedule(deadline: .now(), repeating: .milliseconds(150), leeway: .milliseconds(25))
         events.setEventHandler { [weak self] in
             guard let self, self.isActive(id) else { return }
             autoreleasepool {
@@ -63,9 +65,13 @@ final class ClipboardReceiver {
                 if version != lastVersion {
                     lastVersion = version
                     // A remote pasteboard provider can advertise a type before returning its data.
-                    readDeadline = now + 4
+                    readDeadline = now + 50
+                    nextRead = now
+                    retryDelay = 0.15
                 }
-                guard now < readDeadline else { return }
+                guard now >= nextRead, now < readDeadline else { return }
+                nextRead = now + retryDelay
+                retryDelay = min(retryDelay * 2, 0.9)
                 let types = self.board.types ?? []
                 // Only discard a version based on types read from that same version.
                 guard self.board.changeCount == version else { return }
@@ -73,12 +79,14 @@ final class ClipboardReceiver {
                 // text. Only a correctly paired envelope may be consumed from them.
                 let isDoubaoRemote = types.contains { $0.rawValue == Self.doubaoRemoteType }
                 if types.contains(where: { Self.ignoredTypes.contains($0.rawValue) })
-                    || (!isDoubaoRemote && types.contains { $0.rawValue == Self.transientType }) {
+                    || (!isDoubaoRemote && types.contains { $0.rawValue == Self.transientType })
+                    || (!types.isEmpty && types.allSatisfy { $0 == .png || $0 == .tiff || $0 == .pdf }) {
                     readDeadline = 0
                     return
                 }
                 guard types.contains(.string), let wire = self.board.string(forType: .string),
                       self.board.changeCount == version else { return }
+                if isDoubaoRemote && wire.isEmpty { return }
                 readDeadline = 0
                 self.receive(wire, version: version, session: id)
             }
@@ -156,6 +164,8 @@ final class ClipboardReceiver {
     }
 
     private func receive(_ wire: String, version: Int, session: UUID) {
+        let receivedAt = Date()
+        let processingStart = ProcessInfo.processInfo.systemUptime
         guard let message = authenticated(wire), board.changeCount == version else { return }
         lock.lock()
         guard generation == session else { lock.unlock(); return }
@@ -184,14 +194,27 @@ final class ClipboardReceiver {
         Self.queue.asyncAfter(deadline: .now() + 66) {
             if Self.seen[id] == deadline { Self.seen[id] = nil }
         }
+        let status: String
         do {
             let pressReturn = Self.pressReturnAfterPaste
             let result = try pasteText(message.text, pressReturnAfterPaste: pressReturn, sourceIsCurrent: sourceIsCurrent) {
                 self.isActive(session) && Date().timeIntervalSince(message.created) <= 60
             }
-            report(result["message"] as? String ?? "Mac 已发出粘贴。", session: session)
+            status = result["message"] as? String ?? "Mac 已发出粘贴。"
         } catch {
-            report(error.localizedDescription, session: session)
+            status = error.localizedDescription
         }
+        // The sending phone may supply only whole seconds and use a different clock.
+        let ageAtReceipt = receivedAt.timeIntervalSince(message.created)
+        let transfer: String
+        if ageAtReceipt < 0 {
+            transfer = "手机时间较快，送达耗时未知"
+        } else if ageAtReceipt < 1 {
+            transfer = "传到 Mac 约 1 秒内"
+        } else {
+            transfer = "传到 Mac 约 \(Int(ageAtReceipt.rounded())) 秒"
+        }
+        let milliseconds = Int(((ProcessInfo.processInfo.systemUptime - processingStart) * 1000).rounded())
+        report("\(status)\n\(transfer) · Mac 处理 \(milliseconds) ms", session: session)
     }
 }

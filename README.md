@@ -94,6 +94,10 @@ If you want the Mac to press Return after pasting, select **确认已粘贴后�
 
 需要接着按回车时，在 Mac 接收器里勾选「确认已粘贴后自动按回车（可能发送消息）」。只有接收器确认文字已写进原来的输入框，才会按一次回车。这个键在聊天应用里可能会发送，在文档里通常会换行。遇到无法验证写入的输入框，请自行检查文字并按回车。
 
+After receiving a valid input, the receiver briefly shows the approximate time from iPhone to Mac and the time spent processing it on the Mac. The first number also includes waiting for the clipboard entry to become readable and can be affected by clock differences. Only timing and delivery results appear in the status.
+
+收到有效输入后，接收器会短暂显示「传到 Mac」的估计耗时和「Mac 处理」耗时。前者也包含等剪贴板正文可读的时间，可能受两端时钟差影响。状态只显示耗时和处理结果，不保存输入正文。
+
 **Using 5G away from your Mac.** Keep the Mac online, awake and unlocked, with the receiver running and the cursor in the intended text field. Your clipboard service must support transfers over cellular. To check, put the iPhone on cellular data, copy one test sentence manually, then send a different one with the shortcut. When the devices are nearby, Apple’s Universal Clipboard may handle the transfer. Test the connection away from the local network before relying on it. The tested setup requires neither Tailscale nor a self-hosted server.
 
 **用 5G 在外面输入**时，Mac 需保持联网、唤醒、解锁，接收器开启，光标留在目标位置。你的跨设备剪贴板方案也需要能在蜂窝网络下传输。验证时让 iPhone 使用蜂窝网络，先手动复制一句，再用快捷指令发另一句。桌旁使用也可能由苹果「通用剪贴板」传递，出门前请在外网单独验证。已实测的方案无需 Tailscale 或自行部署服务器。[苹果通用剪贴板说明](https://support.apple.com/zh-cn/102430)
