@@ -146,7 +146,53 @@ private func confirmsInsertion(of text: String, into field: AXUIElement, at befo
     return actual as? String == text
 }
 
-func pasteText(_ text: String, pressReturnAfterPaste: Bool = false, sourceIsCurrent: () -> Bool = { true },
+// Staging is the only retryable part of a paste. No key event is sent here.
+private struct TemporaryPaste {
+    private let board: NSPasteboard
+    private let ownerType = NSPasteboard.PasteboardType("org.vibecodingmic.receiver.owner")
+    private let owner = UUID().uuidString
+    private var version: Int?
+
+    init(on board: NSPasteboard) { self.board = board }
+
+    var isCurrent: Bool {
+        guard let version, board.changeCount == version else { return false }
+        return board.string(forType: ownerType) == owner && board.changeCount == version
+    }
+
+    func clearIfOwned() {
+        if isCurrent { board.prepareForNewContents(with: .currentHostOnly) }
+    }
+
+    mutating func prepare(_ text: String, sourceIsCurrent: (() -> Bool)?,
+                          shouldContinue: () -> Bool, checkTarget: () throws -> Void) throws {
+        // Handoff and an IME can deliver the same envelope in quick succession.
+        // Only an exact match for the authenticated source permits one restage.
+        let attempts = sourceIsCurrent == nil ? 1 : 2
+        for _ in 0..<attempts {
+            try checkTarget()
+            let item = NSPasteboardItem()
+            guard item.setString(owner, forType: ownerType),
+                  item.setData(Data(), forType: .init("org.nspasteboard.TransientType")),
+                  item.setData(Data(), forType: .init("org.nspasteboard.ConcealedType")),
+                  item.setString(text, forType: .string) else {
+                throw PasteFailure("clipboard_unavailable", "Mac 未能准备临时粘贴。")
+            }
+            guard shouldContinue() else { throw PasteFailure("stopped", "接收已停止。") }
+            if let sourceIsCurrent, !sourceIsCurrent() { break }
+            guard shouldContinue() else { throw PasteFailure("stopped", "接收已停止。") }
+            board.prepareForNewContents(with: .currentHostOnly)
+            let written = board.writeObjects([item])
+            version = board.changeCount
+            guard written else { throw PasteFailure("clipboard_unavailable", "Mac 未能写入剪贴板。") }
+            try checkTarget()
+            if isCurrent { return }
+        }
+        throw PasteFailure("clipboard_changed", "剪贴板已有新内容，本次粘贴已取消。")
+    }
+}
+
+func pasteText(_ text: String, pressReturnAfterPaste: Bool = false, sourceIsCurrent: (() -> Bool)? = nil,
                shouldContinue: () -> Bool = { true }) throws -> [String: Any] {
     try validatePasteText(text)
     guard AXIsProcessTrusted(), CGPreflightPostEventAccess() else {
@@ -157,6 +203,11 @@ func pasteText(_ text: String, pressReturnAfterPaste: Bool = false, sourceIsCurr
           let bundleID = running.bundleIdentifier?.lowercased(),
           bundleID != "com.apple.loginwindow" else {
         throw PasteFailure("no_target", "Mac 当前没有可接收粘贴的前台应用。")
+    }
+    // The receiver's own status panel never accepts a paste. Do not send a
+    // keystroke to it or infer a destination from a previously active app.
+    if running.processIdentifier == ProcessInfo.processInfo.processIdentifier {
+        throw PasteFailure("receiver_focused", "文字已到 Mac，当前是接收器窗口。请点回目标输入框后重新发送。")
     }
     if terminalBundles.contains(bundleID) { throw terminalTarget }
     let pid = running.processIdentifier
@@ -182,43 +233,22 @@ func pasteText(_ text: String, pressReturnAfterPaste: Bool = false, sourceIsCurr
     down.flags = .maskCommand
     up.flags = .maskCommand
 
-    try checkTarget()
-    let board = NSPasteboard.general
-    let ownerType = NSPasteboard.PasteboardType("org.vibecodingmic.receiver.owner")
-    let owner = UUID().uuidString
-    let item = NSPasteboardItem()
-    guard item.setString(owner, forType: ownerType),
-          item.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.TransientType")),
-          item.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")),
-          item.setString(text, forType: .string) else {
-        throw PasteFailure("clipboard_unavailable", "Mac 未能准备临时粘贴。")
-    }
+    var temporary = TemporaryPaste(on: .general)
+    defer { temporary.clearIfOwned() }
+    try temporary.prepare(text, sourceIsCurrent: sourceIsCurrent, shouldContinue: shouldContinue, checkTarget: checkTarget)
     guard shouldContinue() else { throw PasteFailure("stopped", "接收已停止。") }
-    if !sourceIsCurrent() {
-        throw PasteFailure("clipboard_changed", "剪贴板已有新内容，本次粘贴已取消。")
-    }
-    board.prepareForNewContents(with: .currentHostOnly)
-    let written = board.writeObjects([item])
-    let version = board.changeCount
-    func stillOwnsClipboard() -> Bool {
-        board.changeCount == version && board.string(forType: ownerType) == owner && board.changeCount == version
-    }
-    defer {
-        if stillOwnsClipboard() { board.prepareForNewContents(with: .currentHostOnly) }
-    }
-    guard written else { throw PasteFailure("clipboard_unavailable", "Mac 未能写入剪贴板。") }
-    try checkTarget()
-    guard stillOwnsClipboard() else {
+    guard temporary.isCurrent else {
         throw PasteFailure("clipboard_changed", "Mac 剪贴板刚被其他操作修改，请再发送一次。")
     }
-    guard shouldContinue() else { throw PasteFailure("stopped", "接收已停止。") }
     down.postToPid(pid)
     up.postToPid(pid)
     let name = running.localizedName ?? "前台应用"
     // Some editors read the pasteboard asynchronously after receiving the key event.
     let deadline = ProcessInfo.processInfo.systemUptime + 2.0
+    var checkDelay = 0.025
     repeat {
-        Thread.sleep(forTimeInterval: 0.08)
+        Thread.sleep(forTimeInterval: checkDelay)
+        checkDelay = 0.08
         if let field = original.field, let before, (try? checkTarget()) != nil,
            confirmsInsertion(of: text, into: field, at: before) {
             if !pressReturnAfterPaste {
@@ -237,7 +267,7 @@ func pasteText(_ text: String, pressReturnAfterPaste: Bool = false, sourceIsCurr
             returnUp.postToPid(pid)
             return ["ok": true, "message": "已粘贴到 Mac 的“\(name)”并按下回车。", "verified": true]
         }
-    } while ProcessInfo.processInfo.systemUptime < deadline && stillOwnsClipboard() && shouldContinue()
+    } while ProcessInfo.processInfo.systemUptime < deadline && temporary.isCurrent && shouldContinue()
     let message = pressReturnAfterPaste
         ? "已向“\(name)”发出粘贴，请确认文字后手动按回车。"
         : "已向“\(name)”发出粘贴，未能确认写入。"

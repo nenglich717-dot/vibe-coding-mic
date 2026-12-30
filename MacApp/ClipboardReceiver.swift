@@ -7,7 +7,7 @@ final class ClipboardReceiver {
     private let pairKey: String
     private let board: NSPasteboard
     private let onStatus: (String) -> Void
-    private static let queue = DispatchQueue(label: "org.vibecodingmic.receiver.clipboard")
+    private static let queue = DispatchQueue(label: "org.vibecodingmic.receiver.clipboard", qos: .userInitiated)
     private static let deliveries = DispatchGroup()
     private let lock = NSLock()
     private var timer: DispatchSourceTimer?
@@ -66,11 +66,11 @@ final class ClipboardReceiver {
         var lastVersion = board.changeCount
         var readDeadline: TimeInterval = 0
         var nextRead: TimeInterval = 0
-        var retryDelay: TimeInterval = 0.15
+        var firstObserved: TimeInterval = 0
         var waitForRemoteMarker = false
         generation = id
         timer = events
-        events.schedule(deadline: .now(), repeating: .milliseconds(150), leeway: .milliseconds(25))
+        events.schedule(deadline: .now(), repeating: .milliseconds(80), leeway: .milliseconds(10))
         events.setEventHandler { [weak self] in
             guard let self, self.isActive(id) else { return }
             autoreleasepool {
@@ -79,14 +79,16 @@ final class ClipboardReceiver {
                 if version != lastVersion {
                     lastVersion = version
                     // A remote pasteboard provider can advertise a type before returning its data.
-                    readDeadline = now + Self.lifetime
+                    firstObserved = now
+                    readDeadline = firstObserved + Self.lifetime
                     nextRead = now
-                    retryDelay = 0.15
                     waitForRemoteMarker = false
                 }
                 guard now >= nextRead, now < readDeadline else { return }
-                nextRead = now + retryDelay
-                retryDelay = min(retryDelay * 2, 0.9)
+                // Metadata often arrives before the actual bytes. Keep the first few
+                // seconds responsive, then limit reads of a stalled provider.
+                let elapsed = now - firstObserved
+                nextRead = elapsed < 5 ? now : now + (elapsed < 15 ? 0.20 : 0.45)
                 let types = self.board.types ?? []
                 // Only discard a version based on types read from that same version.
                 guard self.board.changeCount == version else { return }
@@ -103,15 +105,17 @@ final class ClipboardReceiver {
                     if types.contains(where: { $0.rawValue == Self.transientType }) { waitForRemoteMarker = true }
                     if waitForRemoteMarker { return }
                 }
-                guard types.contains(.string) else {
-                    if !types.isEmpty && !isDoubaoRemote { readDeadline = 0 }
-                    return
-                }
+                // Some providers publish only metadata at first. Check for a text
+                // type without fetching any other representation.
+                guard types.contains(.string) else { return }
                 guard let wire = self.board.string(forType: .string),
                       self.board.changeCount == version else { return }
+                // An empty string can be a promise, even without an IME marker.
+                // Do not require another changeCount increment to receive it.
+                if wire.isEmpty { return }
                 if Self.envelopePrefix.hasPrefix(wire) {
-                    // Empty or short ordinary copies get no further content reads
-                    // unless a remote marker appears for this same version.
+                    // Short ordinary copies get no further content reads unless
+                    // a remote marker appears for this same version.
                     waitForRemoteMarker = !isDoubaoRemote && !wire.hasPrefix("MRIN")
                     return
                 }
@@ -121,7 +125,7 @@ final class ClipboardReceiver {
                 }
                 // A recognizable envelope may still be missing header or body bytes.
                 // Retry within this version's deadline without retaining the fragment.
-                if self.receive(wire, version: version, session: id) { readDeadline = 0 }
+                if self.receive(wire, version: version, firstObserved: firstObserved, session: id) { readDeadline = 0 }
             }
         }
         events.resume()
@@ -196,7 +200,7 @@ final class ClipboardReceiver {
     }
 
     // A false result leaves an incomplete candidate eligible for the next bounded read.
-    private func receive(_ wire: String, version: Int, session: UUID) -> Bool {
+    private func receive(_ wire: String, version: Int, firstObserved: TimeInterval, session: UUID) -> Bool {
         let receivedAt = Date()
         let processingStart = ProcessInfo.processInfo.systemUptime
         // A provider can add a protected type without incrementing changeCount while
@@ -208,15 +212,18 @@ final class ClipboardReceiver {
         Self.deliveries.enter()
         lock.unlock()
         defer { Self.deliveries.leave() }
-        // After pasteText replaces the wire with its own transient item its cleanup takes
-        // over. This branch handles an expired, duplicate or otherwise undeliverable wire.
         func sourceIsCurrent() -> Bool {
-            guard board.changeCount == version, Self.allowsText(board.types ?? []),
+            // Two transports can publish the same authenticated envelope while the
+            // target is being checked. Accept only a stable, byte-identical copy.
+            let currentVersion = board.changeCount
+            guard Self.allowsText(board.types ?? []),
                   let current = board.string(forType: .string) else { return false }
-            return current.utf8.elementsEqual(wire.utf8) && Self.allowsText(board.types ?? []) && board.changeCount == version
+            return current.utf8.elementsEqual(wire.utf8) && Self.allowsText(board.types ?? []) && board.changeCount == currentVersion
         }
+        // Never clear a different version during cleanup. A refreshed copy
+        // will pass through the normal replay check on the next timer tick.
         defer {
-            if sourceIsCurrent() { board.prepareForNewContents(with: .currentHostOnly) }
+            if board.changeCount == version && sourceIsCurrent() { board.prepareForNewContents(with: .currentHostOnly) }
         }
         let now = Date()
         let age = now.timeIntervalSince(message.created)
@@ -252,7 +259,9 @@ final class ClipboardReceiver {
             transfer = "传到 Mac 约 \(Int(ageAtReceipt.rounded())) 秒"
         }
         let milliseconds = Int(((ProcessInfo.processInfo.systemUptime - processingStart) * 1000).rounded())
-        report("\(status)\n\(transfer) · Mac 处理 \(milliseconds) ms", session: session)
+        let wait = Int(((processingStart - firstObserved) * 1000).rounded())
+        let detail = wait >= 250 ? "（其中等正文 \(wait) ms）" : ""
+        report("\(status)\n\(transfer)\(detail) · Mac 处理 \(milliseconds) ms", session: session)
         return true
     }
 }

@@ -1,12 +1,55 @@
 # Vibe Coding Mic / 手机语音输入到 Mac
 
-**让你的手机变成你 Vibe Coding 的麦克风**
+![让你的手机变成你 Vibe Coding 的麦克风 / Turn your phone into a microphone for vibe coding.](docs/workflow.svg)
 
-**Turn your phone into a microphone for vibe coding.**
+在 Mac 上点一下目标输入框，长按 iPhone 操作按钮，用语音输入法说出提示词，点「完成」。文字会粘贴到光标处，默认由你确认后再发送。没有操作按钮也可以在「快捷指令」里轻点「输入到 Mac」。
 
-Vibe Coding Mic is a free, open-source iPhone-to-Mac voice input tool. Place the cursor where you want to type on your Mac, hold the Action button on your iPhone, speak, then tap **Done**. Your words appear at the cursor. By default, the receiver only pastes, so you can review the text before sending it. If your iPhone has no Action button, open Shortcuts and tap **输入到 Mac** (Input to Mac).
+Click a text field on your Mac, hold the Action button on your iPhone, dictate a prompt, then tap **Done**. The text appears at the cursor so you can review it before sending. If your iPhone has no Action button, run **输入到 Mac** (Input to Mac) in Shortcuts.
 
-免费的开源 iPhone → Mac 语音输入工具。先把 Mac 的光标放在要输入的位置，再长按 iPhone 的操作按钮，说完点「完成」，文字就会粘贴到光标处。默认只粘贴，你可以看过再发送。没有操作按钮的 iPhone，可以在「快捷指令」里轻点「输入到 Mac」。
+**免费开源** · 需要跨设备剪贴板。上图为流程示意，实际速度取决于传输方式。
+
+**Free and open source** · Requires clipboard sync between devices. The animation illustrates the workflow. Delivery times vary.
+
+<details>
+<summary><b>2.2.4 更新与升级说明 / What’s new and how to upgrade</b></summary>
+
+Mac 接收器会等候稍晚才可读取的正文。若两条传输通道在粘贴前送达同一条输入，接收器会核对内容，只尝试粘贴一次。如果当前窗口是接收器自己，它会提醒你切回目标输入框。此版本未更改 iPhone 快捷指令。
+
+The Mac receiver now waits for clipboard text that becomes available late. When two clipboard services deliver the same input before the paste, the receiver checks that they match and issues a single paste. If the receiver itself has focus, it prompts you to return to your text field. The iPhone shortcut is unchanged.
+
+**从 2.2.3 升级**时，先双击旧目录里的 `关闭接收器.app` 退出程序。仅点「停止接收」会让程序继续运行。获取完整的新版源码，保留隐藏文件 `.public-release`，按下方说明重新构建，再双击新版的 `启动接收器.app`。同一 Mac 用户保留原有配对和偏好设置时，可沿用原快捷指令和自动回车设置。
+
+**Upgrading from 2.2.3?** Quit the old app with `关闭接收器.app`. Clicking **停止接收** only pauses it. Get the complete new source, including the hidden `.public-release` file, rebuild as described below, and double-click the new `启动接收器.app`. If you keep your pairing data and preferences under the same Mac user account, your existing shortcut and Return setting carry over.
+
+</details>
+
+## 用 Vibe Coding 部署 / Deploy with Vibe Coding
+
+首次安装时，把下面任一段提示词交给能在 Mac 上访问文件、运行终端命令的编程助手，例如 Codex。授权和配对由你在设备上完成。日常语音输入无需运行编程助手。
+
+For a first install, paste either prompt below into a coding assistant with access to files and a terminal on your Mac, such as Codex. You grant permissions and pair the devices yourself. You can use the receiver without the assistant once setup is complete.
+
+**中文提示词**
+
+```text
+请在这台 Mac 上帮我部署 Vibe Coding Mic。
+项目链接 https://github.com/nenglich717-dot/vibe-coding-mic
+
+1. 如果项目还没下载，先获取完整源码。阅读 README，确认项目根目录有 .public-release，检查快捷指令、Swift 编译工具和 Python 3。然后在项目目录运行 bash script/build_and_run.sh --build。遇到系统确认提示时告诉我该点哪里。
+2. 确认主应用和启动、关闭接收器的两个入口已生成，再打开「成品/手机输入到 Mac.app」。按 README 带我开启跨设备剪贴板、完成 iPhone 快捷指令配对和 Mac 授权。配对码由我在系统快捷指令安装页填写。不要读取、打印或索取我的配对码。
+3. 带我在 Mac 点「开始接收」，保持自动回车关闭。在「文本编辑」的新文档里放好光标，让我用 iPhone 的「输入到 Mac」说一句测试文字并点「完成」。等我确认文字在光标处出现一次。若未收到，按 README 帮我排查。
+```
+
+**English prompt**
+
+```text
+Help me set up Vibe Coding Mic on this Mac.
+Project https://github.com/nenglich717-dot/vibe-coding-mic
+
+1. Get the complete source if I have not downloaded it yet. Read the README, verify that .public-release is in the project root and check for Shortcuts, the Swift compiler and Python 3. Run bash script/build_and_run.sh --build in the project folder. Guide me through any system prompts that need my confirmation.
+2. Check that the main app and both receiver launchers were built, then open 成品/手机输入到 Mac.app. Follow the README to guide me through cross-device clipboard setup, iPhone shortcut pairing, and Mac permissions. I will enter the pairing code directly on the Shortcuts setup screen. Do not read, print or ask me for the code.
+3. Guide me to click 开始接收 (Start receiving) on the Mac. Leave automatic Return off. Place the cursor in a new TextEdit document, then have me run 输入到 Mac on the iPhone, dictate a test sentence, and tap Done. Wait for me to confirm that the text appeared once at the cursor. If it does not arrive, help me troubleshoot using the README.
+```
 
 ## 开始前 / Before you begin
 
@@ -16,9 +59,9 @@ Vibe Coding Mic is a free, open-source iPhone-to-Mac voice input tool. Place the
 - You need a way to sync the clipboard between your iPhone and Mac. A keyboard with cross-device clipboard support may work. Follow its instructions to link your devices. First, copy a short test sentence on your iPhone and paste it on your Mac. Then follow “Try your first input” below to check that the shortcut can deliver text automatically.
 
   跨设备传输需要一条剪贴板通道。可以尝试带有跨设备剪贴板功能的输入法，按其官方流程关联 iPhone 和 Mac。先手动复制一句测试文字，确认它能在 Mac 上粘贴，再按下方「第一次输入」完成整条链路的测试。
-- Your Mac needs Shortcuts, the Swift compiler and Python 3. The build has been tested on an Apple silicon Mac (arm64) running macOS 27.2.1. Other macOS versions and Intel Macs have yet to be verified.
+- Your Mac needs Shortcuts, the Swift compiler and Python 3. The 2.2.4 build was verified on an Apple silicon Mac (arm64) running macOS 27.3.1. Intel Macs have not been tested.
 
-  Mac 需要「快捷指令」、Swift 编译工具和 Python 3。已验证的构建环境是 Apple 芯片 Mac（arm64）和 macOS 27.2.1。其他系统版本和 Intel Mac 尚待验证。
+  Mac 需要「快捷指令」、Swift 编译工具和 Python 3。2.2.4 已在运行 macOS 27.3.1 的 Apple 芯片 Mac（arm64）上完成构建验证。Intel Mac 尚未测试。
 
 ### 兼容性 / Compatibility
 
@@ -58,9 +101,9 @@ Open the following files from the project folder after the build. If you move th
 
 ## 首次配对 / Pair your iPhone
 
-1. On your Mac, double-click `成品/手机输入到 Mac.app`. Click **添加 iPhone 快捷指令…** (Add iPhone shortcut), then **复制配对码并继续** (Copy pairing code and continue). When Shortcuts opens the setup page, paste this Mac’s 64-character pairing code into the setup question. The code stays on the Mac’s local clipboard for about 90 seconds. Click the button again if you need another copy.
+1. On your Mac, double-click `成品/手机输入到 Mac.app`. Click **添加 iPhone 快捷指令…** (Add iPhone shortcut), then **复制配对码并继续** (Copy pairing code and continue). When Shortcuts opens the setup page, paste this Mac’s 64-character pairing code into the setup question. The receiver copies the code locally. If it is still running after 90 seconds and the clipboard has not changed, it clears that copy. Click the button again if you need another copy.
 
-   在 Mac 双击 `成品/手机输入到 Mac.app`。点「添加 iPhone 快捷指令…」→「复制配对码并继续」。苹果「快捷指令」打开安装页后，把这台 Mac 的 64 位配对码粘贴到首次设置问题里。该次复制仅限 Mac 本机，临时保留约 90 秒。错过可以再点一次。
+   在 Mac 双击 `成品/手机输入到 Mac.app`。点「添加 iPhone 快捷指令…」→「复制配对码并继续」。苹果「快捷指令」打开安装页后，把这台 Mac 的 64 位配对码粘贴到首次设置问题里。配对码仅复制到 Mac 本机。约 90 秒后，如果接收器仍在运行且剪贴板没有变化，它会清除这次复制。需要时可以重新复制。
 2. Choose one way to add **输入到 Mac** to your iPhone.
 
    任选一种方式，把「输入到 Mac」添加到自己的 iPhone。
@@ -94,9 +137,9 @@ If you want the Mac to press Return after pasting, select **确认已粘贴后�
 
 需要接着按回车时，在 Mac 接收器里勾选「确认已粘贴后自动按回车（可能发送消息）」。只有接收器确认文字已写进原来的输入框，才会按一次回车。这个键在聊天应用里可能会发送，在文档里通常会换行。遇到无法验证写入的输入框，请自行检查文字并按回车。
 
-After receiving a valid input, the receiver briefly shows the approximate time from iPhone to Mac and the time spent processing it on the Mac. The first number also includes waiting for the clipboard entry to become readable and can be affected by clock differences. Only timing and delivery results appear in the status.
+After receiving a valid input, the receiver briefly shows the approximate time from iPhone to Mac and the time spent processing it on the Mac. The first estimate depends on both clocks and includes any wait for clipboard text. If that wait reaches 250 ms, the status shows it separately as **等正文**. Only timing and delivery results appear in the status.
 
-收到有效输入后，接收器会短暂显示「传到 Mac」的估计耗时和「Mac 处理」耗时。前者也包含等剪贴板正文可读的时间，可能受两端时钟差影响。状态只显示耗时和处理结果，不保存输入正文。
+收到有效输入后，接收器会短暂显示「传到 Mac」的估计耗时和「Mac 处理」耗时。前者受两端时钟差影响，包含等待剪贴板正文可读的时间。等待达到 250 毫秒时，状态会单独标出「等正文」的耗时。状态只显示耗时和处理结果，不保存输入正文。
 
 **Using 5G away from your Mac.** Keep the Mac online, awake and unlocked, with the receiver running and the cursor in the intended text field. Your clipboard service must support transfers over cellular. To check, put the iPhone on cellular data, copy one test sentence manually, then send a different one with the shortcut. When the devices are nearby, Apple’s Universal Clipboard may handle the transfer. Test the connection away from the local network before relying on it. The tested setup requires neither Tailscale nor a self-hosted server.
 
@@ -123,6 +166,10 @@ After receiving a valid input, the receiver briefly shows the approximate time f
 - **My iPhone keeps showing “Pasted from Shortcuts.”** This system banner appears when another app reads the clipboard after Shortcuts has written to it. Check the receiver window on your Mac to see whether the text arrived. If the banner appears before you tap Done, wait more than 60 seconds after the previous input without copying anything else. Open the same prompt, dictate a sentence, and tap Cancel to compare. If iOS shows a permission prompt with buttons, denying clipboard access may prevent the transfer.
 
   **iPhone 反复显示「粘贴自：快捷指令」** 这条系统横幅表示另一个 App 读取了快捷指令写过的剪贴板。要确认是否送达，请看 Mac 接收器窗口。若在点「完成」之前出现，等上次输入超过 60 秒，期间不复制，再打开同一浮窗说一句并点「取消」作对照。若显示的是带按钮的授权询问，拒绝读取可能影响互传。[Apple 剪贴板说明](https://developer.apple.com/documentation/uikit/uipasteboard/)
+
+- **Dictation stops or the iPhone input area turns white.** Copying or cutting on the Mac during dictation has interrupted input in some tests, even with the receiver closed. Try waiting until the text appears on the Mac before copying again. The cause is still under investigation.
+
+  **iPhone 语音中断或输入框变白** 在部分测试中，说话时在 Mac 上复制或剪切会打断手机输入。退出 Mac 接收器后也出现过这一现象，原因尚未确认。可以先等文字出现在 Mac 上，再执行其他复制或剪切操作。
 
 When reporting a problem in Issues, include the OS version on each device, whether you used Wi-Fi or cellular data, whether the problem occurred before or after tapping Done, and the status you saw when sending a harmless test phrase. Leave out your pairing code and any personal text.
 

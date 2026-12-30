@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" role="img" aria-labelledby="title desc">
+  <title id="title">Vibe Coding Mic · 用 iPhone 给 Mac 输入文字 / Dictate on iPhone, paste on Mac</title>
+  <desc id="desc">流程示意。先在 Mac 选中输入框，在 iPhone 上长按操作按钮，语音输入「加个深色模式。」并点完成。Mac 在光标处粘贴一次。Illustration. Focus a Mac text field, hold the iPhone Action button, dictate a prompt, then tap Done to paste at the cursor.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#191d3c"/><stop offset=".57" stop-color="#10182e"/><stop offset="1" stop-color="#092d35"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#725bff" stop-opacity=".30"/><stop offset="1" stop-color="#725bff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2=".88" y2="1">
+      <stop stop-color="#383665"/><stop offset=".55" stop-color="#8272ea"/><stop offset="1" stop-color="#336883"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" x2=".8" y1="0" y2=".9">
+      <stop stop-color="#dbcfff"/><stop offset=".62" stop-color="#736992"/><stop offset="1" stop-color="#bbc8ee"/>
+    </linearGradient>
+    <linearGradient id="wave" gradientUnits="userSpaceOnUse" x1="400" x2="638">
+      <stop stop-color="#bc9cff"/><stop offset=".48" stop-color="#7fafff"/><stop offset="1" stop-color="#63f1d2"/>
+    </linearGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#9eb5ec" opacity=".15"/>
+    </pattern>
+    <style>
+      text {font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;fill:#f7f9ff}
+      .sub {fill:#b8c7e0;font-size:21px}
+      .label {font-size:24px;font-weight:600}
+      .mint {fill:#7af4d6}
+      .selection,.pulse,.standby,.opening,.touch,.insertion,.flight,.exit {opacity:0}
+      @media (prefers-reduced-motion:no-preference) {
+        .selection {animation:focus 14s ease-in-out infinite}
+        .pulse {animation:press 14s ease-in-out infinite}
+        .standby {animation:standby 14s ease-in-out infinite}
+        .opening {animation:listen 14s ease-in-out infinite}
+        .answer {animation:transcribe 14s ease-in-out infinite}
+        .end {animation:finish 14s ease-in-out infinite}
+        .touch {animation:tap 14s ease-in-out infinite}
+        .dialog {animation:dialog 14s ease-in-out infinite}
+        .exit {animation:dismiss 14s ease-in-out infinite}
+        .sound {animation:sound 14s ease-in-out infinite}
+        .flight {animation:transfer 14s ease-in-out infinite}
+        .insertion {animation:empty 14s ease-in-out infinite}
+        .result {animation:paste 14s ease-in-out infinite}
+        .first {animation:first 14s linear infinite}
+        .second {animation:second 14s linear infinite}
+        .third {animation:third 14s linear infinite}
+      }
+      @keyframes focus {0%,5%,18%,100% {opacity:0} 9%,12% {opacity:1}}
+      @keyframes press {0%,18%,33%,100% {opacity:0} 23%,29% {opacity:1}}
+      @keyframes standby {0%,5%,29%,100% {opacity:0} 10%,24% {opacity:1}}
+      @keyframes dialog {0%,4%,30%,63%,98%,100% {opacity:1} 10%,24%,67%,94% {opacity:0}}
+      @keyframes listen {0%,26%,44%,100% {opacity:0} 32%,40% {opacity:1}}
+      @keyframes transcribe {0%,4%,48%,100% {opacity:1} 9%,44% {opacity:0}}
+      @keyframes finish {0%,4%,53%,100% {opacity:1} 9%,48% {opacity:0}}
+      @keyframes tap {0%,56%,65%,100% {opacity:0} 59%,62% {opacity:1}}
+      @keyframes dismiss {0%,65%,98%,100% {opacity:0} 68%,94% {opacity:1}}
+      @keyframes sound {0%,23%,73%,100% {opacity:.84} 35%,46%,64% {opacity:1} 40%,51% {opacity:.48}}
+      @keyframes transfer {0%,61% {opacity:0;transform:translateX(0)} 63%,70% {opacity:1} 73%,100% {opacity:0;transform:translateX(224px)}}
+      @keyframes empty {0%,7%,71%,100% {opacity:0} 8%,70% {opacity:1}}
+      @keyframes paste {0%,3%,74%,100% {opacity:1} 7%,71% {opacity:0}}
+      @keyframes first {0%,18%,100% {opacity:1} 22%,94% {opacity:.34}}
+      @keyframes second {0%,17%,58%,100% {opacity:.34} 22%,54% {opacity:1}}
+      @keyframes third {0%,53%,100% {opacity:.34} 58%,94% {opacity:1}}
+    </style>
+  </defs>
+  <rect width="1200" height="600" rx="28" fill="url(#sky)"/>
+  <ellipse cx="250" cy="299" rx="250" ry="277" fill="url(#halo)"/>
+  <rect x="30" y="114" width="1140" height="355" fill="url(#dots)"/>
+  <text x="64" y="63" font-size="37" font-weight="700">让你的手机变成你 Vibe Coding 的麦克风</text>
+  <text x="65" y="98" class="sub">Turn your phone into a microphone for vibe coding.</text>
+  <g transform="translate(956 52)">
+    <path d="M0 6v8m7-14v20m7-16v12m7-17v22m7-15v8" stroke="#7af4d6" stroke-width="4" stroke-linecap="round"/>
+    <text x="45" y="17" font-size="20" font-weight="600" class="mint">示意 / DEMO</text>
+  </g>
+
+  <!-- A stylized shortcut prompt. No real screen or user data. -->
+  <rect x="99" y="130" width="270" height="348" rx="45" fill="#0a0f22" stroke="url(#edge)" stroke-width="4"/>
+  <rect x="108" y="139" width="252" height="330" rx="37" fill="url(#glass)"/>
+  <path d="M95 197v36" stroke="#bda6ff" stroke-width="7" stroke-linecap="round"/>
+  <g class="pulse" fill="none" stroke="#e1d3ff" stroke-width="4">
+    <rect x="83" y="184" width="24" height="62" rx="12"/>
+    <path d="M36 215h33m-13-13 13 13-13 13" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <rect x="195" y="150" width="78" height="18" rx="9" fill="#0b1020"/>
+  <text x="234" y="198" text-anchor="middle" font-size="19" font-weight="650">iPhone</text>
+  <g class="standby">
+    <rect x="186" y="258" width="96" height="96" rx="28" fill="#201d51"/>
+    <path d="M201 301v10m11-23v36m11-44v52m11-34v16m11-29v42m11-31v20m11-14v8" stroke="url(#edge)" stroke-width="6" stroke-linecap="round"/>
+    <text x="234" y="387" text-anchor="middle" font-size="21" font-weight="600">输入到 Mac</text>
+  </g>
+  <g class="dialog">
+    <rect x="118" y="214" width="232" height="153" rx="22" fill="#f8f7ff"/>
+    <text x="234" y="249" text-anchor="middle" style="fill:#443678" font-size="21" font-weight="600">输入到 Mac</text>
+    <path class="opening" d="M152 264v27" stroke="#8061f8" stroke-width="3"/>
+    <text x="145" y="290" style="fill:#141934" font-size="25" font-weight="600"><tspan class="answer">加个</tspan><tspan class="end">深色模式。</tspan></text>
+    <rect x="129" y="307" width="99" height="48" rx="20" fill="#e6e5f4"/>
+    <text x="178" y="339" text-anchor="middle" font-size="22" style="fill:#444666">取消</text>
+    <rect x="238" y="307" width="101" height="48" rx="20" fill="#5845df"/>
+    <text x="288" y="339" text-anchor="middle" font-size="22" font-weight="650">完成</text>
+    <g class="touch" fill="none" stroke="white" stroke-width="3">
+      <circle cx="313" cy="343" r="21"/><circle cx="313" cy="343" r="10" fill="white"/>
+    </g>
+    <rect x="151" y="384" width="166" height="55" rx="27.5" fill="#171b43"/>
+    <g transform="translate(184 410)" stroke="#eeeaff" stroke-width="3.3" fill="none" stroke-linecap="round">
+      <rect x="-6" y="-15" width="12" height="20" rx="6"/>
+      <path d="M-12-2a12 12 0 0 0 24 0M0 10v5m-6 0h12"/>
+    </g>
+    <path d="M215 410h3m7-6v12m9-18v24m9-32v40m9-27v14m9-18v22m9-26v30m9-20v10m9-7v4" fill="none" stroke="#bcaaff" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <path class="exit" d="M203 317l20 20 44-48" fill="none" stroke="#f5f7ff" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="192" y="453" width="84" height="5" rx="2.5" fill="#e7e9ff"/>
+
+  <!-- Dictation and one clipboard delivery. -->
+  <g transform="translate(0 308)" stroke-linecap="round">
+    <path class="sound" d="M402-3v6 M413-11v22 M424-20v40 M435-10v20 M446-33v66 M457-64v128 M468-46v92 M479-22v44 M490-37v74 M501-16v32 M512-9v18 M523-23v46 M534-50v100 M545-33v66 M556-15v30 M567-28v56 M578-13v26 M589-4v8 M606 0h30m-14-14 14 14-14 14" fill="none" stroke="url(#wave)" stroke-width="7" stroke-linejoin="round"/>
+    <g class="flight"><circle cx="405" r="17" fill="#cbfff5" opacity=".32"/><circle cx="405" r="8" fill="#fff"/></g>
+  </g>
+
+  <!-- A regular Mac prompt field, with no automatic submission. -->
+  <rect x="670" y="158" width="468" height="286" rx="27" fill="#0d1426" stroke="#587286" stroke-width="2"/>
+  <path d="M671 210h466" stroke="#35435f" stroke-width="2"/>
+  <circle cx="700" cy="184" r="7" fill="#ff8a80"/><circle cx="723" cy="184" r="7" fill="#ffd37c"/><circle cx="746" cy="184" r="7" fill="#61d7ac"/>
+  <text x="904" y="192" text-anchor="middle" font-size="21" font-weight="650">Mac</text>
+  <g transform="translate(703 237)" stroke-width="9" stroke-linecap="round" fill="none">
+    <path d="M0 0h33M24 22h66" stroke="#947fdf"/><path d="M53 0h58M110 22h76M24 44h43" stroke="#568bbd"/>
+    <path d="M131 0h125M87 44h158" stroke="#437a86"/><path d="M275 0h53M206 22h28M265 44h22" stroke="#364363"/>
+  </g>
+  <rect x="692" y="310" width="424" height="112" rx="18" fill="#19283d" stroke="#60dac7" stroke-width="2.5"/>
+  <rect class="selection" x="685" y="303" width="438" height="126" rx="23" stroke="#88ffe2" stroke-width="4" fill="none"/>
+  <text x="718" y="347" class="mint" font-size="20" font-weight="600">提示词 / Prompt</text>
+  <path class="insertion" d="M720 366v33" stroke="#82f5db" stroke-width="3"/>
+  <g class="result">
+    <text x="717" y="394" font-size="31" font-weight="550">加个深色模式。</text>
+    <path d="M936 365v34" stroke="#82f5db" stroke-width="3"/>
+  </g>
+  <path d="M1050 390h34m-12-12 12 12-12 12" stroke="#819aaf" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+  <path class="first" d="M64 505h340" stroke="#6ee8cf" stroke-width="4"/>
+  <path class="second" d="M430 505h340" stroke="#b6a2ff" stroke-width="4"/>
+  <path class="third" d="M796 505h340" stroke="#6ee8cf" stroke-width="4"/>
+  <g text-anchor="middle">
+    <text x="234" y="542" class="label">① 点选 Mac 输入框</text>
+    <text x="234" y="573" class="sub">Focus a Mac text field</text>
+    <text x="600" y="542" class="label">② 长按操作按钮，说话</text>
+    <text x="600" y="573" class="sub">Hold the Action button, speak</text>
+    <text x="966" y="542" class="label">③ 点「完成」粘贴</text>
+    <text x="966" y="573" class="sub">Tap Done to paste</text>
+  </g>
+</svg>
